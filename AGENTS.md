@@ -16,8 +16,7 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **skill-explain-diff/.agents/skills/explain-diff/SKILL.md** - GitHub Copilot equivalent for branch diff analysis
 - **skill-explain-pull-request/.claude/skills/explain-pull-request/SKILL.md** - Claude Code `/explain-pull-request` skill for analyzing a PR/MR by number
 - **skill-explain-pull-request/.agents/skills/explain-pull-request/SKILL.md** - GitHub Copilot equivalent for PR analysis
-- **skill-create-junit-test/.claude/skills/create-junit-test/SKILL.md** - Claude Code `/create-junit-test` skill for generating JUnit 5 tests
-- **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - GitHub Copilot equivalent for JUnit test generation
+- **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - `/create-junit-test` skill for generating JUnit 5 tests, shared by Claude Code and GitHub Copilot (`.claude/skills/create-junit-test/SKILL.md` is a symlink to it)
 - **fzf/.fzfrc** - FZF key bindings, preview options, and shell integration (`source <(fzf --zsh)`)
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking zsh script for the FZF Alt-C preview, for machines without Homebrew's `tree`
 - **skill-atelier/.claude/skills/atelier/SKILL.md** + **skill-atelier/.claude/agents/atelier-*.md** - Claude Code `/atelier` atelier: orchestrator skill + explorer/planner/implementer/reviewer subagents
@@ -88,20 +87,23 @@ Merged PR handling: ancestry check detects merge-commit merges; `MERGE_COMMIT^1`
 
 ### skill-create-junit-test Configuration
 Contains a user-invoked skill for generating, refactoring, and maintaining Java unit tests following comprehensive conventions. Use when writing new tests, refactoring existing tests, or for test maintenance when the code under test has evolved (constructor changed, API updated, tests broken after refactoring):
-- **`.claude/skills/create-junit-test/SKILL.md`** - Claude Code `/create-junit-test` slash command. Generates or refactors Java unit tests following JUnit 5, AssertJ, Mockito, and best practices (AAA structure, @Nested organization, parameterized tests, soft assertions, no mocks for data classes, etc.).
-- **`.agents/skills/create-junit-test/SKILL.md`** - GitHub Copilot (and other `.agents`-aware harnesses) skill with equivalent workflow.
+- **`.agents/skills/create-junit-test/SKILL.md`** - the only copy of the skill. It serves Claude Code (`/create-junit-test`) and GitHub Copilot (and other `.agents`-aware harnesses). The frontmatter has only `name`, `description` and `argument-hint`. No `allowed-tools`: Claude and Copilot use different tool names and formats, so each platform asks for permissions as usual.
+- **`.claude/skills/create-junit-test/SKILL.md`** - a relative symlink to the `.agents` file, because Claude Code reads only `~/.claude/skills`. Edit the `.agents` file; never replace the symlink with a copy.
 
-Both files enforce:
-- **JUnit 5 + AssertJ + Mockito** — detect availability, fallback gracefully
-- **Test organization:** `@Nested` inner class per public method, `when<Condition>_then<Expectation>` method names, `@DisplayName` on all tests/nested classes
-- **AAA structure:** Arrange / Act / Assert with blank-line separators; no control flow in tests
-- **Mocking:** `@Mock` + `@ExtendWith(MockitoExtension.class)`; do NOT mock data classes; do NOT call `verify()` on stubbed methods (strict stubs handle that)
-- **Assertions:** `assertThat(subject).returns(expectedValue, Subject::getField)` for field checks; `SoftAssertions.assertSoftly()` for multi-property assertions; `assertThatThrownBy()` for exceptions
-- **Parameterization:** Replace loops/conditionals with `@ParameterizedTest` + `@CsvSource` / `@MethodSource` / `@ValueSource`
-- **Test data:** Object mother pattern for complex domain objects; inline constructors for simple values
-- **Coverage:** One assertion focus per test; test all branches (happy path, edges, errors, conditionals)
+The skill enforces:
+- **JUnit 5 + AssertJ + Mockito** — detect availability, fall back to JUnit 4 asserts
+- **Readability first:** a test reads top to bottom; stubs, the call on `subject` and assertions stay in the test method; duplication between tests is fine. Data objects are built inline with their constructor or existing builder; a helper that wraps one constructor call is an anti-pattern. A `private static a<Type>(...)` data helper is allowed only when building takes several statements and two or more tests need it. No assertion helpers, no stubs in `@BeforeEach`, no Mother/Fixtures/builder classes.
+- **Data classes are never mocked:** records, Lombok DTOs, POJOs, generated models, JPA entities, value/domain objects without collaborators are real instances. No `mock(Dto.class)`, `when(dto.getX())`, `RETURNS_DEEP_STUBS`. Only collaborators are mocked; time and randomness use `Clock.fixed(...)` / `new Random(seed)`.
+- **Assertions:** one `assertThat` chain per Act result, starting at the root object: `.returns(...)` per field (lambda for nested fields), at most one `.extracting(...)` as the last step, with typed factories (`list(Foo.class)`) and method references. Type narrowing only via `asInstanceOf(type(Foo.class))`, never a cast or `instanceof`. No `assertThat(result.getX())`, no `.satisfies(...)`, no computed expected values.
+- **Test organization:** `when<Condition>_then<Expectation>` names, `@DisplayName` on every test method; `@Nested` only for 5+ public methods, never for a single test
+- **Mocking:** `@Mock` + `@ExtendWith(MockitoExtension.class)`; no `@InjectMocks`; no `verify()` on stubbed methods (strict stubs handle that)
+- **AAA structure:** Arrange / Act / Assert with blank-line separators; inputs in named `var`s; no control flow in tests
+- **Parameterization:** inputs that hit the same branch go into one `@ParameterizedTest`
+- **Self-check:** each rule section has a BAD → GOOD table; step 5 searches the test for every BAD pattern
+- **Run loop:** step 6 runs only the generated test class, fixes and reruns (max 3 runs); it never changes an expected value to match suspected buggy code, never deletes, disables or weakens a test
+- **No `mockStatic` / `mockConstruction`:** test with the real static call or `new`
 
-**Installation note:** When stowing skill-create-junit-test, use `--no-folding` so `~/.claude/skills/` and `~/.agents/skills/` (where `npx skills` installs too) stay real directories (otherwise stow symlinks the whole directory into the repo and Claude Code writes its synced skills there): `stow --no-folding -t ~ skill-create-junit-test`.
+**Installation note:** When stowing skill-create-junit-test, use `--no-folding` so `~/.claude/skills/` and `~/.agents/skills/` (where `npx skills` installs too) stay real directories: `stow --no-folding -t ~ skill-create-junit-test`.
 
 ### omz Configuration
 Contains portable Oh My Zsh plugin list:
@@ -219,7 +221,7 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: strong mod
 
 ## Repository Conventions
 - Each top-level directory is a stow package; its internal layout mirrors the target path under `~`.
-- Rules and skills exist in paired Claude Code (`.claude/`) and GitHub Copilot variants (`.copilot/instructions/` for rules, `.agents/skills/` for skills) — keep both in sync when changing either.
+- Rules and skills exist in paired Claude Code (`.claude/`) and GitHub Copilot variants (`.copilot/instructions/` for rules, `.agents/skills/` for skills) — keep both in sync when changing either. Exception: `skill-create-junit-test` has one file in `.agents/skills/`; its `.claude/` path is a symlink.
 - When adding or changing a package, update `README.md` (contents, stow commands, symlink list) and this file.
 - Do not commit `skill-create-junit-test/.claude/skills/synced/` — it is generated by Claude tooling.
 

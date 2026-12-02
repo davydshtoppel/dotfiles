@@ -17,8 +17,7 @@ Personal configuration files for editor and shell environments.
 - **skill-explain-diff/.agents/skills/explain-diff/SKILL.md** - GitHub Copilot equivalent for branch diff analysis
 - **skill-explain-pull-request/.claude/skills/explain-pull-request/SKILL.md** - Claude Code `/explain-pull-request` skill for analyzing a PR/MR by number
 - **skill-explain-pull-request/.agents/skills/explain-pull-request/SKILL.md** - GitHub Copilot equivalent for PR analysis
-- **skill-create-junit-test/.claude/skills/create-junit-test/SKILL.md** - Claude Code `/create-junit-test` skill for JUnit 5 test generation
-- **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - GitHub Copilot equivalent for JUnit test generation
+- **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - `/create-junit-test` skill for JUnit 5 test generation, shared by Claude Code and GitHub Copilot (`.claude/skills/create-junit-test/SKILL.md` is a symlink to it)
 - **skill-atelier/.claude/skills/atelier/SKILL.md** + **skill-atelier/.claude/agents/atelier-*.md** - Claude Code `/atelier` atelier (explorer → planner → implementer → reviewer with two approval checkpoints)
 - **skill-atelier/.agents/skills/atelier/SKILL.md** + **skill-atelier/.copilot/agents/atelier-*.agent.md** - GitHub Copilot equivalent (`atelier` skill + subagents) for VS Code and Copilot CLI
 - **skill-atelier/.local/bin/atelier** - bash script (3.2 compatible) that does the atelier's deterministic bookkeeping (state, usage ledger, validate, gates, verify runs, diffs, report); `tests/atelier.test.sh` is its smoke test
@@ -64,7 +63,7 @@ This creates symbolic links for:
 - `skill-explain-diff/.agents/skills/explain-diff/SKILL.md` → `~/.agents/skills/explain-diff/SKILL.md`
 - `skill-explain-pull-request/.claude/skills/explain-pull-request/SKILL.md` → `~/.claude/skills/explain-pull-request/SKILL.md`
 - `skill-explain-pull-request/.agents/skills/explain-pull-request/SKILL.md` → `~/.agents/skills/explain-pull-request/SKILL.md`
-- `skill-create-junit-test/.claude/skills/create-junit-test/SKILL.md` → `~/.claude/skills/create-junit-test/SKILL.md`
+- `skill-create-junit-test/.claude/skills/create-junit-test/SKILL.md` (symlink to the `.agents` file) → `~/.claude/skills/create-junit-test/SKILL.md`
 - `skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md` → `~/.agents/skills/create-junit-test/SKILL.md`
 - `skill-atelier/.claude/skills/atelier/SKILL.md` → `~/.claude/skills/atelier/SKILL.md`
 - `skill-atelier/.claude/agents/atelier-{explorer,planner,implementer,reviewer}.md` → `~/.claude/agents/`
