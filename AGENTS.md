@@ -17,6 +17,7 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **skill-explain-pull-request/.claude/skills/explain-pull-request/SKILL.md** - Claude Code `/explain-pull-request` skill for analyzing a PR/MR by number
 - **skill-explain-pull-request/.agents/skills/explain-pull-request/SKILL.md** - GitHub Copilot equivalent for PR analysis
 - **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - `/create-junit-test` skill for generating JUnit 5 tests, shared by Claude Code and GitHub Copilot (`.claude/skills/create-junit-test/SKILL.md` is a symlink to it)
+- **skill-interview/.agents/skills/interview/SKILL.md** - `/interview` skill that asks the user about open decisions before a spec, issue or implementation, shared by Claude Code and GitHub Copilot (`.claude/skills/interview/SKILL.md` is a symlink to it)
 - **fzf/.fzfrc** - FZF key bindings, preview options, and shell integration (`source <(fzf --zsh)`)
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking zsh script for the FZF Alt-C preview, for machines without Homebrew's `tree`
 - **skill-atelier/.claude/skills/atelier/SKILL.md** + **skill-atelier/.claude/agents/atelier-*.md** - Claude Code `/atelier` atelier: orchestrator skill + explorer/planner/implementer/reviewer subagents
@@ -104,6 +105,18 @@ The skill enforces:
 - **No `mockStatic` / `mockConstruction`:** test with the real static call or `new`
 
 **Installation note:** When stowing skill-create-junit-test, use `--no-folding` so `~/.claude/skills/` and `~/.agents/skills/` (where `npx skills` installs too) stay real directories: `stow --no-folding -t ~ skill-create-junit-test`.
+
+### skill-interview Configuration
+A keyword-triggered skill ("interview me", `/interview`; no "grill me", which belongs to Matt Pocock's `grilling` skill) that asks the user about open decisions before a task. Same one-file layout as `skill-create-junit-test`: edit `.agents/skills/interview/SKILL.md`; `.claude/skills/interview/SKILL.md` is a relative symlink to it. Frontmatter: `name`, `description`, `argument-hint` only.
+
+**Design constraints (keep them when editing):**
+- **A phase, not a product.** No output format of its own. If another skill or a template produces the result, it reads that format first (without running it) and makes sure the decisions cover its sections. After the confirm step it continues the task the user asked for and runs that other skill then. It never names other skills, so it composes with skills you do not maintain. With no follow-up task, the confirmed list is the result.
+- **No topic checklist.** The model knows what a spec or an implementation needs. The skill says only: ask the decisions the result depends on, and only when the answer changes the result.
+- **Question protocol:** facts from context and code, never from the user; a guess is an assumption, not a fact; rounds of questions whose prerequisites are settled; wide-impact questions alone, easy ones together (at most 4); a recommended answer (first option in a question tool, "yes" accepts it in plain text); an unanswered question is never taken as the recommendation; "don't know" becomes an open question; progress check every few rounds.
+- **Question tool limits.** The body names no tool and no option count; it says "follow the tool's limits".
+- **Keep it minimal.** STE English, about 25 body lines, no self-check table (it repeated the rules).
+
+**Installation note:** `stow --no-folding -t ~ skill-interview`.
 
 ### omz Configuration
 Contains portable Oh My Zsh plugin list:
