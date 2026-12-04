@@ -8,6 +8,7 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **vim/.vimrc** - Vim editor configuration with plugins and keybindings
 - **ideavim/.ideavimrc** - IdeaVim plugin configuration for JetBrains IDEs
 - **starship/.config/starship.toml** - Starship shell prompt configuration
+- **starship/.config/shell/rc.d/90-starship.bash**, **90-starship.zsh** - `starship init` for bash / zsh, loaded after the other `rc.d` snippets (`90-`)
 - **shell/.config/shell/init.sh** - Loader shared by bash and zsh for the snippets in `~/.config/shell/rc.d/`
 - **omz/.config/shell/rc.d/10-omz.zsh** - Oh My Zsh plugin list and shell setup (zsh only)
 - **vscode/Library/Application Support/Code/User/settings.json** - VS Code user settings (macOS), including VSCodeVim config mirroring `.vimrc`
@@ -49,6 +50,10 @@ The `.ideavimrc` sources `.vimrc` at the top (`source ~/.vimrc`), so they share 
 
 ### Starship Configuration
 Uses a custom Gruvbox Dark color palette with a multi-segment format. Each segment (os, username, directory, git, languages, docker/conda/pixi context, time) has specific styling and positioning. The configuration detects multiple programming languages and shows their versions.
+
+`90-starship.bash` / `90-starship.zsh` run `eval "$(starship init bash|zsh)"` and return early when `starship` is not on `PATH`. The `90-` prefix makes them load after the lower-numbered snippets: Starship sets `PROMPT_COMMAND` (bash) and precmd/preexec hooks (zsh), and `10-omz.zsh` leaves the prompt to it (`ZSH_THEME=""` when Oh My Zsh is installed). Give new snippets, local ones too, a prefix lower than `90-`. The loader line goes at the end of `.bashrc` / `.zshrc`: hooks added after it (direnv, zoxide) would run before `starship_precmd` and break the exit status and duration it shows.
+
+**Installation note:** `stow --no-folding -t ~ starship` (needs the `shell` package).
 
 ### rule-java Configuration
 Contains Java design and style guidance for code generation tools (replaces the former `rule-gof`: the GoF catalog was dropped in favour of pragmatic design rules):
@@ -134,7 +139,7 @@ A standalone skill (`/spec`, or a request to write, draft or update a spec) that
 **Installation note:** `stow --no-folding -t ~ skill-spec`.
 
 ### shell Configuration
-A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/` (conf.d layout). `.bashrc` and `.zshrc` are machine-specific and stay out of the repo; each gets one line by hand:
+A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/` (conf.d layout). `.bashrc` and `.zshrc` are machine-specific and stay out of the repo; each gets one line by hand, at the end of the file (Starship must init last):
 ```sh
 [ -f ~/.config/shell/init.sh ] && . ~/.config/shell/init.sh
 ```
@@ -144,11 +149,11 @@ A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/
 - **Keep it small** (about 8 lines). No edge-case code for options like `failglob` or an empty `rc.d`.
 - **Top level, not a function.** Snippets must keep their variables, options and `declare`/`typeset` effects (zsh `local_options` and bash `declare` would be function-scoped).
 - **Bash 3.2 and zsh compatible.**
-- **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh), `50-` for tools that override them (fzf). Snippets must be safe to load without their tool: only code that runs the tool checks for it (`command -v … || return 0`); plain `export`s need no check, because the tool can come on `PATH` later in the rc file.
+- **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh), `50-` for tools that override them (fzf), `90-` for the prompt (Starship), which must load after every other snippet; local snippets use a numbered name too (`80-local.sh`). Snippets must be safe to load without their tool: only code that runs the tool checks for it (`command -v … || return 0`); plain `export`s need no check, because the tool can come on `PATH` later in the rc file.
 - **No shell or OS checks in snippets.** Put shell-specific code in a `.bash` / `.zsh` file and OS-specific code in a `.darwin.*` / `.linux.*` file; the loader does the selection. Shared code goes in a `.sh` file with a lower prefix than its shell-specific files (for example `50-fzf.sh` and `50-fzf.darwin.sh` / `50-fzf.linux.sh`, then `51-fzf.bash` / `51-fzf.zsh`).
 - **A package owns its files in `rc.d/`**, named `NN-<package>.<suffix>`; it never edits `init.sh`.
 
-**Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf` and `omz`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/local.sh`) never land in the repo.
+**Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf`, `omz` and `starship`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/80-local.sh`) never land in the repo.
 
 ### omz Configuration
 Contains portable Oh My Zsh plugin list:
@@ -244,7 +249,7 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong m
 ## Working With These Configurations
 
 ### Testing Configuration Changes
-- Shell snippets: stow into a throwaway target (`stow --no-folding -t "$tmp" shell fzf omz`), then run `HOME="$tmp" /bin/bash --norc -ic '. ~/.config/shell/init.sh'` and `HOME="$tmp" /bin/zsh -fic '. ~/.config/shell/init.sh'`. Use interactive shells: fzf sets up nothing in a non-interactive one. Test macOS bash 3.2 too
+- Shell snippets: stow into a throwaway target (`stow --no-folding -t "$tmp" shell fzf omz starship`), then run `HOME="$tmp" /bin/bash --norc -ic '. ~/.config/shell/init.sh'` and `HOME="$tmp" /bin/zsh -fic '. ~/.config/shell/init.sh'`. Use interactive shells: fzf sets up nothing in a non-interactive one. Test macOS bash 3.2 too
 - Vim: Test changes by reloading with `:source ~/.vimrc`
 - IdeaVim: Changes typically take effect after IDE restart or manual plugin refresh
 - Starship: Test with `starship prompt` or check the prompt in a new shell session
