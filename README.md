@@ -6,7 +6,7 @@ Personal configuration files for editor and shell environments.
 
 - **vim/.vimrc** - Vim editor configuration with plugins and keybindings
 - **ideavim/.ideavimrc** - IdeaVim plugin configuration for JetBrains IDEs
-- **starship/.config/starship.toml** - Starship shell prompt configuration
+- **starship/.config/starship.toml** - Starship shell prompt configuration; **starship/.config/shell/rc.d/** - prompt init (`90-starship.bash`, `90-starship.zsh`)
 - **shell/.config/shell/init.sh** - Loader shared by bash and zsh: sources the snippets in `~/.config/shell/rc.d/` that match the current shell and OS
 - **omz/.config/shell/rc.d/10-omz.zsh** - Oh My Zsh plugin list and shell setup (zsh only)
 - **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh` shared, `50-fzf.darwin.sh` / `50-fzf.linux.sh` per OS) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
@@ -45,8 +45,8 @@ Since this repository is typically cloned to a location other than the home dire
 
 ```bash
 cd /path/to/dotfiles
-stow -t ~ vim ideavim starship ltree
-stow --no-folding -t ~ shell fzf omz
+stow -t ~ vim ideavim ltree
+stow --no-folding -t ~ shell fzf omz starship
 stow --no-folding -t ~ skill-explain-diff skill-explain-pull-request skill-create-junit-test skill-interview skill-spec
 stow --no-folding -t ~ skill-atelier
 stow --no-folding -t ~ vscode   # macOS only
@@ -56,6 +56,7 @@ This creates symbolic links for:
 - `vim/.vimrc` → `~/.vimrc`
 - `ideavim/.ideavimrc` → `~/.ideavimrc`
 - `starship/.config/starship.toml` → `~/.config/starship.toml`
+- `starship/.config/shell/rc.d/{90-starship.bash,90-starship.zsh}` → `~/.config/shell/rc.d/`
 - `shell/.config/shell/init.sh` → `~/.config/shell/init.sh`
 - `omz/.config/shell/rc.d/10-omz.zsh` → `~/.config/shell/rc.d/10-omz.zsh`
 - `fzf/.config/shell/rc.d/{50-fzf.sh,50-fzf.darwin.sh,50-fzf.linux.sh,51-fzf.bash,51-fzf.zsh}` → `~/.config/shell/rc.d/`
@@ -83,7 +84,7 @@ To apply only specific configurations:
 ```bash
 stow -t ~ vim                          # Vim configuration only
 stow -t ~ ideavim                      # IdeaVim configuration only
-stow -t ~ starship                     # Starship configuration only
+stow --no-folding -t ~ starship        # Starship configuration only
 stow --no-folding -t ~ omz             # Oh My Zsh configuration only
 stow --no-folding -t ~ fzf             # FZF configuration only
 stow -t ~ ltree                        # tree-mimicking script for FZF Alt-C preview
@@ -120,15 +121,27 @@ for f in ~/.fzfrc ~/.omzrc; do [ -L "$f" ] && [ ! -e "$f" ] && rm "$f"; done   #
 stow --no-folding -t ~ shell fzf omz
 ```
 
-Then, in each `.zshrc` and `.bashrc`, replace the `~/.fzfrc` and `~/.omzrc` lines with the loader line (see Shell snippets below), at the place where Oh My Zsh used to load.
+Then, in each `.zshrc` and `.bashrc`, replace the `~/.fzfrc` and `~/.omzrc` lines with the loader line (see Shell snippets below), at the end of the file (Starship must set up the prompt last).
+
+### Migrating starship init to ~/.config/shell
+
+The `starship init` line used to live in each `.zshrc` and `.bashrc`. It is now `rc.d/90-starship.{bash,zsh}`. Restow with `--no-folding` and check that `~/.config` is a real directory, not a link into this repo:
+
+```bash
+stow -D -t ~ starship
+stow --no-folding -t ~ starship
+[ -L ~/.config ] && echo "~/.config is a link: unstow, mkdir ~/.config, restow"
+```
+
+Then, in each `.zshrc` and `.bashrc`, remove the `eval "$(starship init …)"` line (or the prompt is set up twice) and move the loader line to the end of the file, where the `starship init` line was. Starship must init after every tool that adds a prompt hook (direnv, zoxide, terminal integrations); otherwise the prompt shows the wrong exit status and duration.
 
 ### Remove Dotfiles
 
 To remove all symlinks:
 
 ```bash
-stow -t ~ -D vim ideavim starship ltree
-stow --no-folding -t ~ -D shell fzf omz
+stow -t ~ -D vim ideavim ltree
+stow --no-folding -t ~ -D shell fzf omz starship
 stow --no-folding -t ~ -D rule-java
 stow --no-folding -t ~ -D skill-explain-diff skill-explain-pull-request skill-create-junit-test skill-interview skill-spec
 stow --no-folding -t ~ -D skill-atelier
@@ -146,10 +159,10 @@ stow -t ~ -D vim          # Remove Vim configuration
 - **Vim leader key:** Space
 - **`jj` in insert mode:** exits to normal mode (maps to `<Esc>`); works with `set timeout timeoutlen=500`
 - **IdeaVim:** Sources `.vimrc`, so shares Vim settings with IDE-specific action mappings on top
-- **Starship:** Uses Gruvbox Dark color palette
-- **Shell snippets:** `.zshrc` and `.bashrc` are machine-specific and not in this repo. Add one line to each to load the snippets (bash on macOS starts as a login shell and reads `~/.bash_profile`, so make sure that file sources `.bashrc`):
+- **Starship:** Uses Gruvbox Dark color palette. `90-starship.bash` / `90-starship.zsh` run `starship init` (needs the `shell` package) and do nothing without starship. They load after the lower-numbered snippets (Oh My Zsh, fzf). Remove any `starship init` line from `.zshrc` / `.bashrc`, and put the loader line at the end of the file, after tools that add prompt hooks (direnv, zoxide)
+- **Shell snippets:** `.zshrc` and `.bashrc` are machine-specific and not in this repo. Add one line at the end of each to load the snippets (bash on macOS starts as a login shell and reads `~/.bash_profile`, so make sure that file sources `.bashrc`):
   `[ -f ~/.config/shell/init.sh ] && . ~/.config/shell/init.sh`
-  The loader sources `~/.config/shell/rc.d/*` in name order (`NN-` prefixes set the order). The suffix selects who loads a file: `*.sh` both shells, `*.bash` / `*.zsh` only that shell, `*.darwin.*` / `*.linux.*` only that OS. Other files are ignored. Put machine-only snippets (for example `rc.d/local.sh`) there untracked; `--no-folding` keeps `rc.d` a real directory, so they never land in the repo
+  The loader sources `~/.config/shell/rc.d/*` in name order (`NN-` prefixes set the order). The suffix selects who loads a file: `*.sh` both shells, `*.bash` / `*.zsh` only that shell, `*.darwin.*` / `*.linux.*` only that OS. Other files are ignored. Put machine-only snippets (for example `rc.d/80-local.sh`; keep the prefix below `90-` so Starship still loads after them) there untracked; `--no-folding` keeps `rc.d` a real directory, so they never land in the repo
 - **FZF:** `50-fzf.sh` sets the shared options, and `50-fzf.darwin.sh` / `50-fzf.linux.sh` the OS options; they always set them, with or without fzf. `51-fzf.bash` and `51-fzf.zsh` load the key bindings (`fzf --bash` / `fzf --zsh`, fzf 0.48+) and do nothing without fzf. `51-fzf.zsh` loads after `10-omz.zsh` because Oh My Zsh binds Ctrl-R too. Ctrl-Y in Ctrl-R copies the command: `pbcopy` on macOS, OSC 52 on Linux (the terminal sets the clipboard, so it works over ssh and without a desktop; the terminal must support OSC 52). Alt-C previews with `ltree` on macOS and with `tree` on Linux (`sudo apt install tree`)
 - **OMZ:** `10-omz.zsh` loads in zsh only and does nothing without `~/.oh-my-zsh`
 - **ltree:** `ltree/.local/bin/ltree` is a small zsh script mimicking `tree -C` for machines without Homebrew's `tree` (used by `fzf`'s Alt-C preview on macOS via `FZF_ALT_C_OPTS`; Linux uses `tree`). Ensure `~/.local/bin` is on `PATH` in `.zshrc` (e.g. `export PATH="$HOME/.local/bin:$PATH"`) so it can be found
