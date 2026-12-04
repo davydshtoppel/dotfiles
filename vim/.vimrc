@@ -20,7 +20,6 @@ syntax on
 filetype plugin indent on
 
 au BufRead,BufNewFile .sdkmanrc setfiletype jproperties
-au BufRead,BufNewFile .fzfrc setfiletype sh
 
 call plug#begin()
 
