@@ -29,11 +29,12 @@ for _rc_f in "${_rc_files[@]}"; do
     *.sh | *."$_rc_sh") ;;
     *) continue ;;
   esac
-  _rc_base=${_rc_f%.*}
-  case $_rc_base in
-    *.darwin | *.linux) [ "${_rc_base##*.}" = "$_rc_os" ] || continue ;;
+  _rc_name=${_rc_f##*/}
+  case $_rc_name in
+    *."$_rc_os".*) ;;
+    *.darwin.* | *.linux.*) continue ;;
   esac
   [ -r "$_rc_f" ] && . "$_rc_f"
 done
 
-unset _rc_sh _rc_os _rc_files _rc_f _rc_base
+unset _rc_sh _rc_os _rc_files _rc_f _rc_name

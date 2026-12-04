@@ -19,7 +19,7 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **skill-explain-pull-request/.agents/skills/explain-pull-request/SKILL.md** - GitHub Copilot equivalent for PR analysis
 - **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - `/create-junit-test` skill for generating JUnit 5 tests, shared by Claude Code and GitHub Copilot (`.claude/skills/create-junit-test/SKILL.md` is a symlink to it)
 - **skill-interview/.agents/skills/interview/SKILL.md** - `/interview` skill that asks the user about open decisions before a spec, issue or implementation, shared by Claude Code and GitHub Copilot (`.claude/skills/interview/SKILL.md` is a symlink to it)
-- **fzf/.config/shell/rc.d/50-fzf.sh** - FZF key bindings, preview options, and shell integration for bash and zsh
+- **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh`, bash and zsh) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking zsh script for the FZF Alt-C preview, for machines without Homebrew's `tree`
 - **skill-atelier/.agents/skills/atelier/** - `/atelier` atelier skill shared by Claude Code and GitHub Copilot: `SKILL.md` (orchestrator + planner) and the subagent prompts `explorer.md`, `implementer.md`, `reviewer.md` (`.claude/skills/atelier` is a symlink to the folder)
 - **skill-atelier/.agents/skills/atelier/scripts/atelier** - bash script in the skill folder with the atelier's deterministic bookkeeping; **skill-atelier/tests/atelier.test.sh** - its smoke test
@@ -129,20 +129,24 @@ A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/
 - **Top level, not a function.** Snippets must keep their variables, options and `declare`/`typeset` effects (zsh `local_options` and bash `declare` would be function-scoped).
 - **Bash 3.2 and zsh compatible.** Arrays only; the zsh `(N)` glob qualifier is inside `eval` so bash can parse the file. An empty `rc.d` is no error in either shell.
 - **Prefixed loop variables** (`_rc_*`), unset at the end, so snippets cannot clash with them.
-- **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh), `50-` for tools that override them (fzf). Snippets must be safe to load without their tool (`command -v … || return 0`).
-- **Each package that adds a snippet owns one file in `rc.d/`** named `NN-<package>.<suffix>`; it never edits `init.sh`.
+- **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh), `50-` for tools that override them (fzf). Snippets must be safe to load without their tool: only code that runs the tool checks for it (`command -v … || return 0`); plain `export`s need no check, because the tool can come on `PATH` later in the rc file.
+- **No shell or OS checks in snippets.** Put shell-specific code in a `.bash` / `.zsh` file and OS-specific code in a `.darwin.*` / `.linux.*` file; the loader does the selection. Shared code goes in a `.sh` file with a lower prefix than its shell-specific files (for example `50-fzf.sh`, then `51-fzf.bash` / `51-fzf.zsh`).
+- **A package owns its files in `rc.d/`**, named `NN-<package>.<suffix>`; it never edits `init.sh`.
 
 **Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf` and `omz`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/local.sh`) never land in the repo.
 
 ### omz Configuration
 Contains portable Oh My Zsh plugin list:
-- **`omz/.config/shell/rc.d/10-omz.zsh`** - Loaded by the `shell` loader in zsh only. If `~/.oh-my-zsh` exists (and `ZSH` is not already set), sets `ZSH`, an empty `ZSH_THEME` (the prompt is handled by Starship), and the `plugins` array, then sources `oh-my-zsh.sh`. Does nothing when Oh My Zsh is not installed. Manages all built-in and custom plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`) in one place; header comments list the clone commands for custom plugins. Loads before `50-fzf.sh`: Oh My Zsh binds Ctrl-R, and fzf must bind it last.
+- **`omz/.config/shell/rc.d/10-omz.zsh`** - Loaded by the `shell` loader in zsh only. If `~/.oh-my-zsh` exists (and `ZSH` is not already set), sets `ZSH`, an empty `ZSH_THEME` (the prompt is handled by Starship), and the `plugins` array, then sources `oh-my-zsh.sh`. Does nothing when Oh My Zsh is not installed. Manages all built-in and custom plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`) in one place; header comments list the clone commands for custom plugins. Loads before `51-fzf.zsh`: Oh My Zsh binds Ctrl-R, and fzf must bind it last.
 
 **Installation note:** `stow --no-folding -t ~ omz` (needs the `shell` package).
 
 ### fzf Configuration
 Contains FZF shell integration and key binding options:
-- **`fzf/.config/shell/rc.d/50-fzf.sh`** - Loaded by the `shell` loader in bash and zsh; returns early when `fzf` is not on `PATH`. Sets `FZF_DEFAULT_OPTS` (`--style full`), `FZF_CTRL_R_OPTS` (Ctrl-Y copies the command via `pbcopy`, macOS only), `FZF_CTRL_T_OPTS` (preview via `fzf-preview.sh`), `FZF_ALT_C_OPTS`, and runs `eval "$(fzf --${ZSH_VERSION:+zsh}${BASH_VERSION:+bash})"` to activate key bindings for the current shell (fzf 0.48+). `FZF_ALT_C_OPTS` invokes `ltree -C {}`; see the `ltree` Configuration section below for the bundled replacement script this repo provides for machines without a real `tree` binary.
+- **`fzf/.config/shell/rc.d/50-fzf.sh`** - Bash and zsh. Sets `FZF_DEFAULT_OPTS` (`--style full`), `FZF_CTRL_R_OPTS` (Ctrl-Y copies the command via `pbcopy`, macOS only), `FZF_CTRL_T_OPTS` (preview via `fzf-preview.sh`) and `FZF_ALT_C_OPTS`.
+- **`fzf/.config/shell/rc.d/51-fzf.bash`**, **`51-fzf.zsh`** - Key bindings and completion: `eval "$(fzf --bash)"` / `source <(fzf --zsh)` (fzf 0.48+). They load after `50-fzf.sh`, so the options are set first.
+
+Each file returns early when `fzf` is not on `PATH`. `FZF_ALT_C_OPTS` invokes `ltree -C {}`; see the `ltree` Configuration section below for the bundled replacement script this repo provides for machines without a real `tree` binary.
 
 **Installation note:** `stow --no-folding -t ~ fzf` (needs the `shell` package).
 

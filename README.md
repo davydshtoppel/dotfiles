@@ -9,7 +9,7 @@ Personal configuration files for editor and shell environments.
 - **starship/.config/starship.toml** - Starship shell prompt configuration
 - **shell/.config/shell/init.sh** - Loader shared by bash and zsh: sources the snippets in `~/.config/shell/rc.d/` that match the current shell and OS
 - **omz/.config/shell/rc.d/10-omz.zsh** - Oh My Zsh plugin list and shell setup (zsh only)
-- **fzf/.config/shell/rc.d/50-fzf.sh** - FZF key bindings, preview options, and shell integration (bash and zsh)
+- **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh`, bash and zsh) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking script used by the FZF Alt-C preview (no Homebrew `tree` dependency)
 - **vscode/Library/Application Support/Code/User/settings.json** - VS Code user settings (macOS), including VSCodeVim config mirroring `.vimrc`
 - **rule-java/.copilot/instructions/java.instructions.md** - GitHub Copilot instruction for Java design and style
@@ -57,7 +57,7 @@ This creates symbolic links for:
 - `starship/.config/starship.toml` → `~/.config/starship.toml`
 - `shell/.config/shell/init.sh` → `~/.config/shell/init.sh`
 - `omz/.config/shell/rc.d/10-omz.zsh` → `~/.config/shell/rc.d/10-omz.zsh`
-- `fzf/.config/shell/rc.d/50-fzf.sh` → `~/.config/shell/rc.d/50-fzf.sh`
+- `fzf/.config/shell/rc.d/{50-fzf.sh,51-fzf.bash,51-fzf.zsh}` → `~/.config/shell/rc.d/`
 - `ltree/.local/bin/ltree` → `~/.local/bin/ltree`
 - `vscode/Library/Application Support/Code/User/settings.json` → `~/Library/Application Support/Code/User/settings.json`
 - `rule-java/.copilot/instructions/java.instructions.md` → `~/.copilot/instructions/java.instructions.md`
@@ -113,7 +113,7 @@ Use `--no-folding` so `~/.agents/skills/` stays a real directory shared with `np
 `fzf` and `omz` used to stow `~/.fzfrc` and `~/.omzrc`, sourced from `.zshrc` (or `.bashrc`). They are now snippets in `~/.config/shell/rc.d/`, loaded by the `shell` package. After `git pull` the old links are dangling. Clean up and restow:
 
 ```bash
-find ~ -maxdepth 1 \( -name .fzfrc -o -name .omzrc \) -type l -delete   # dangling links into this repo
+find -L ~ -maxdepth 1 \( -name .fzfrc -o -name .omzrc \) -type l -delete   # dangling links only
 stow --no-folding -t ~ shell fzf omz
 ```
 
@@ -144,10 +144,10 @@ stow -t ~ -D vim          # Remove Vim configuration
 - **`jj` in insert mode:** exits to normal mode (maps to `<Esc>`); works with `set timeout timeoutlen=500`
 - **IdeaVim:** Sources `.vimrc`, so shares Vim settings with IDE-specific action mappings on top
 - **Starship:** Uses Gruvbox Dark color palette
-- **Shell snippets:** `.zshrc` and `.bashrc` are machine-specific and not in this repo. Add one line to each to load the snippets:
+- **Shell snippets:** `.zshrc` and `.bashrc` are machine-specific and not in this repo. Add one line to each to load the snippets (bash on macOS starts as a login shell and reads `~/.bash_profile`, so make sure that file sources `.bashrc`):
   `[ -f ~/.config/shell/init.sh ] && . ~/.config/shell/init.sh`
   The loader sources `~/.config/shell/rc.d/*` in name order (`NN-` prefixes set the order). The suffix selects who loads a file: `*.sh` both shells, `*.bash` / `*.zsh` only that shell, `*.darwin.*` / `*.linux.*` only that OS. Other files are ignored. Put machine-only snippets (for example `rc.d/local.sh`) there untracked; `--no-folding` keeps `rc.d` a real directory, so they never land in the repo
-- **FZF:** `50-fzf.sh` works in bash and zsh (`fzf --bash` / `fzf --zsh`, fzf 0.48+) and does nothing without fzf. It loads after `10-omz.zsh` because Oh My Zsh binds Ctrl-R too. Ctrl-Y in Ctrl-R copies with `pbcopy`, so it works on macOS only
+- **FZF:** `50-fzf.sh` sets the options for both shells; `51-fzf.bash` and `51-fzf.zsh` load the key bindings (`fzf --bash` / `fzf --zsh`, fzf 0.48+). All three do nothing without fzf. `51-fzf.zsh` loads after `10-omz.zsh` because Oh My Zsh binds Ctrl-R too. Ctrl-Y in Ctrl-R copies with `pbcopy`, so it works on macOS only
 - **OMZ:** `10-omz.zsh` loads in zsh only and does nothing without `~/.oh-my-zsh`
 - **ltree:** `ltree/.local/bin/ltree` is a small zsh script mimicking `tree -C` for machines without Homebrew's `tree` (used by `fzf`'s Alt-C preview via `FZF_ALT_C_OPTS`). Ensure `~/.local/bin` is on `PATH` in `.zshrc` (e.g. `export PATH="$HOME/.local/bin:$PATH"`) so it can be found
 - **VS Code:** macOS only. Stow with `--no-folding` so `~/Library/Application Support/Code/User/` stays a real directory (it holds machine-local state). If a real `settings.json` already exists there, move it away first (stow will not overwrite it). Avoid enabling Settings Sync for `settings.json` alongside stow

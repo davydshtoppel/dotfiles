@@ -2,7 +2,7 @@
 # Custom plugins:
 #   git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions
 #   git clone https://github.com/zsh-users/zsh-syntax-highlighting ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting
-# Loaded by ~/.config/shell/init.sh (zsh only), before 50-fzf.sh.
+# Loaded by ~/.config/shell/init.sh (zsh only), before 51-fzf.zsh.
 
 [[ -z "$ZSH" ]] && [[ -d "$HOME/.oh-my-zsh" ]] && export ZSH="$HOME/.oh-my-zsh"
 
