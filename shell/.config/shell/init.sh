@@ -1,40 +1,8 @@
-# Loader for ~/.config/shell/rc.d snippets, shared by bash and zsh.
-# Add to .bashrc and .zshrc: [ -f ~/.config/shell/init.sh ] && . ~/.config/shell/init.sh
-#
-# Files load in name order (use NN- prefixes). The suffix selects who loads a file:
-#   *.sh                     bash and zsh
-#   *.bash / *.zsh           only that shell
-#   *.darwin.* / *.linux.*   only that OS (any of the suffixes above)
-# Other files are ignored. Machine-only snippets (for example rc.d/local.sh) are
-# not tracked: stow this package with --no-folding so rc.d stays a real directory.
-# Runs at top level, not in a function, so variables and options from snippets stay set.
-
-_rc_sh=${ZSH_VERSION:+zsh}${BASH_VERSION:+bash}
-[ -n "$_rc_sh" ] || return 0
-
-case $OSTYPE in
-  darwin*) _rc_os=darwin ;;
-  linux*)  _rc_os=linux ;;
-  *)       _rc_os=other ;;
-esac
-
-if [ -n "${ZSH_VERSION-}" ]; then
-  eval '_rc_files=( ~/.config/shell/rc.d/*(N) )'   # no error when rc.d is empty
-else
-  _rc_files=( ~/.config/shell/rc.d/* )             # no match stays a literal, skipped below
-fi
-
-for _rc_f in "${_rc_files[@]}"; do
-  case $_rc_f in
-    *.sh | *."$_rc_sh") ;;
-    *) continue ;;
-  esac
-  _rc_name=${_rc_f##*/}
-  case $_rc_name in
-    *."$_rc_os".*) ;;
-    *.darwin.* | *.linux.*) continue ;;
-  esac
-  [ -r "$_rc_f" ] && . "$_rc_f"
+# Sources ~/.config/shell/rc.d/* in name order: *.sh in bash and zsh, *.bash / *.zsh
+# only in that shell, *.darwin.* / *.linux.* only on that OS. Other files are ignored.
+_sh=${ZSH_VERSION:+zsh}${BASH_VERSION:+bash} _os=${OSTYPE%%[0-9-]*}
+for _f in ~/.config/shell/rc.d/*; do
+  case ${_f##*/} in *."$_os".*) ;; *.darwin.* | *.linux.*) continue ;; esac
+  case $_f in *.sh | *."$_sh") . "$_f" ;; esac
 done
-
-unset _rc_sh _rc_os _rc_files _rc_f _rc_name
+unset _sh _os _f

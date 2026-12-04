@@ -123,12 +123,12 @@ A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/
 ```sh
 [ -f ~/.config/shell/init.sh ] && . ~/.config/shell/init.sh
 ```
-- **`shell/.config/shell/init.sh`** - Sources `~/.config/shell/rc.d/*` in name order. The suffix selects who loads a file: `*.sh` bash and zsh, `*.bash` / `*.zsh` only that shell, `*.darwin.*` / `*.linux.*` only that OS (from `$OSTYPE`, no fork). Other files are ignored. Does nothing in other shells.
+- **`shell/.config/shell/init.sh`** - Sources `~/.config/shell/rc.d/*` in name order. The suffix selects who loads a file: `*.sh` bash and zsh, `*.bash` / `*.zsh` only that shell, `*.darwin.*` / `*.linux.*` only that OS (from `$OSTYPE`). Other files are ignored.
 
 **Design constraints (keep them when editing):**
+- **Keep it small** (about 8 lines). No edge-case code for options like `failglob` or an empty `rc.d`.
 - **Top level, not a function.** Snippets must keep their variables, options and `declare`/`typeset` effects (zsh `local_options` and bash `declare` would be function-scoped).
-- **Bash 3.2 and zsh compatible.** Arrays only; the zsh `(N)` glob qualifier is inside `eval` so bash can parse the file. An empty `rc.d` is no error in either shell.
-- **Prefixed loop variables** (`_rc_*`), unset at the end, so snippets cannot clash with them.
+- **Bash 3.2 and zsh compatible.**
 - **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh), `50-` for tools that override them (fzf). Snippets must be safe to load without their tool: only code that runs the tool checks for it (`command -v … || return 0`); plain `export`s need no check, because the tool can come on `PATH` later in the rc file.
 - **No shell or OS checks in snippets.** Put shell-specific code in a `.bash` / `.zsh` file and OS-specific code in a `.darwin.*` / `.linux.*` file; the loader does the selection. Shared code goes in a `.sh` file with a lower prefix than its shell-specific files (for example `50-fzf.sh`, then `51-fzf.bash` / `51-fzf.zsh`).
 - **A package owns its files in `rc.d/`**, named `NN-<package>.<suffix>`; it never edits `init.sh`.
