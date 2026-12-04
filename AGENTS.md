@@ -19,7 +19,7 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **skill-explain-pull-request/.agents/skills/explain-pull-request/SKILL.md** - GitHub Copilot equivalent for PR analysis
 - **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - `/create-junit-test` skill for generating JUnit 5 tests, shared by Claude Code and GitHub Copilot (`.claude/skills/create-junit-test/SKILL.md` is a symlink to it)
 - **skill-interview/.agents/skills/interview/SKILL.md** - `/interview` skill that asks the user about open decisions before a spec, issue or implementation, shared by Claude Code and GitHub Copilot (`.claude/skills/interview/SKILL.md` is a symlink to it)
-- **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh`, bash and zsh) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
+- **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh` shared, `50-fzf.darwin.sh` / `50-fzf.linux.sh` per OS) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking zsh script for the FZF Alt-C preview, for machines without Homebrew's `tree`
 - **skill-atelier/.agents/skills/atelier/** - `/atelier` atelier skill shared by Claude Code and GitHub Copilot: `SKILL.md` (orchestrator + planner) and the subagent prompts `explorer.md`, `implementer.md`, `reviewer.md` (`.claude/skills/atelier` is a symlink to the folder)
 - **skill-atelier/.agents/skills/atelier/scripts/atelier** - bash script in the skill folder with the atelier's deterministic bookkeeping; **skill-atelier/tests/atelier.test.sh** - its smoke test
@@ -130,7 +130,7 @@ A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/
 - **Top level, not a function.** Snippets must keep their variables, options and `declare`/`typeset` effects (zsh `local_options` and bash `declare` would be function-scoped).
 - **Bash 3.2 and zsh compatible.**
 - **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh), `50-` for tools that override them (fzf). Snippets must be safe to load without their tool: only code that runs the tool checks for it (`command -v … || return 0`); plain `export`s need no check, because the tool can come on `PATH` later in the rc file.
-- **No shell or OS checks in snippets.** Put shell-specific code in a `.bash` / `.zsh` file and OS-specific code in a `.darwin.*` / `.linux.*` file; the loader does the selection. Shared code goes in a `.sh` file with a lower prefix than its shell-specific files (for example `50-fzf.sh`, then `51-fzf.bash` / `51-fzf.zsh`).
+- **No shell or OS checks in snippets.** Put shell-specific code in a `.bash` / `.zsh` file and OS-specific code in a `.darwin.*` / `.linux.*` file; the loader does the selection. Shared code goes in a `.sh` file with a lower prefix than its shell-specific files (for example `50-fzf.sh` and `50-fzf.darwin.sh` / `50-fzf.linux.sh`, then `51-fzf.bash` / `51-fzf.zsh`).
 - **A package owns its files in `rc.d/`**, named `NN-<package>.<suffix>`; it never edits `init.sh`.
 
 **Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf` and `omz`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/local.sh`) never land in the repo.
@@ -143,10 +143,12 @@ Contains portable Oh My Zsh plugin list:
 
 ### fzf Configuration
 Contains FZF shell integration and key binding options:
-- **`fzf/.config/shell/rc.d/50-fzf.sh`** - Bash and zsh. Sets `FZF_DEFAULT_OPTS` (`--style full`), `FZF_CTRL_R_OPTS` (Ctrl-Y copies the command via `pbcopy`, macOS only), `FZF_CTRL_T_OPTS` (preview via `fzf-preview.sh`) and `FZF_ALT_C_OPTS`.
-- **`fzf/.config/shell/rc.d/51-fzf.bash`**, **`51-fzf.zsh`** - Key bindings and completion: `eval "$(fzf --bash)"` / `source <(fzf --zsh)` (fzf 0.48+). They load after `50-fzf.sh`, so the options are set first.
+- **`fzf/.config/shell/rc.d/50-fzf.sh`** - Every OS and shell. Sets `FZF_DEFAULT_OPTS` (`--style full`) and `FZF_CTRL_T_OPTS` (preview via `fzf-preview.sh`).
+- **`50-fzf.darwin.sh`** - macOS. `FZF_CTRL_R_OPTS` (Ctrl-Y copies the command with `pbcopy`) and `FZF_ALT_C_OPTS` (preview with `ltree -C`).
+- **`50-fzf.linux.sh`** - Linux. `FZF_CTRL_R_OPTS` (Ctrl-Y copies the command with OSC 52: `printf '\033]52;c;%s\a' <base64> > /dev/tty`, so the terminal sets the clipboard over ssh and without a desktop) and `FZF_ALT_C_OPTS` (preview with `tree -C`; needs `tree`).
+- **`fzf/.config/shell/rc.d/51-fzf.bash`**, **`51-fzf.zsh`** - Key bindings and completion: `eval "$(fzf --bash)"` / `source <(fzf --zsh)` (fzf 0.48+). They load after the `50-` files, so the options are set first.
 
-Each file returns early when `fzf` is not on `PATH`. `FZF_ALT_C_OPTS` invokes `ltree -C {}`; see the `ltree` Configuration section below for the bundled replacement script this repo provides for machines without a real `tree` binary.
+Only `51-fzf.bash` / `51-fzf.zsh` return early when `fzf` is not on `PATH`. The `50-` files always export the options: `~/.fzf/install` puts fzf on `PATH` later in the rc file, and its `~/.fzf.zsh` / `~/.fzf.bash` still read them. Never add code that runs fzf to a `50-` file. On macOS, `FZF_ALT_C_OPTS` invokes `ltree -C {}`; see the `ltree` Configuration section below for the bundled replacement script this repo provides for machines without a real `tree` binary.
 
 **Installation note:** `stow --no-folding -t ~ fzf` (needs the `shell` package).
 
