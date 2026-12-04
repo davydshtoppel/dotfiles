@@ -7,8 +7,9 @@ Personal configuration files for editor and shell environments.
 - **vim/.vimrc** - Vim editor configuration with plugins and keybindings
 - **ideavim/.ideavimrc** - IdeaVim plugin configuration for JetBrains IDEs
 - **starship/.config/starship.toml** - Starship shell prompt configuration
-- **omz/.omzrc** - Oh My Zsh plugin list and shell setup
-- **fzf/.fzfrc** - FZF key bindings, preview options, and shell integration
+- **shell/.config/shell/init.sh** - Loader shared by bash and zsh: sources the snippets in `~/.config/shell/rc.d/` that match the current shell and OS
+- **omz/.config/shell/rc.d/10-omz.zsh** - Oh My Zsh plugin list and shell setup (zsh only)
+- **fzf/.config/shell/rc.d/50-fzf.sh** - FZF key bindings, preview options, and shell integration (bash and zsh)
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking script used by the FZF Alt-C preview (no Homebrew `tree` dependency)
 - **vscode/Library/Application Support/Code/User/settings.json** - VS Code user settings (macOS), including VSCodeVim config mirroring `.vimrc`
 - **rule-java/.copilot/instructions/java.instructions.md** - GitHub Copilot instruction for Java design and style
@@ -43,7 +44,8 @@ Since this repository is typically cloned to a location other than the home dire
 
 ```bash
 cd /path/to/dotfiles
-stow -t ~ vim ideavim starship fzf omz ltree
+stow -t ~ vim ideavim starship ltree
+stow --no-folding -t ~ shell fzf omz
 stow --no-folding -t ~ skill-explain-diff skill-explain-pull-request skill-create-junit-test skill-interview
 stow --no-folding -t ~ skill-atelier
 stow --no-folding -t ~ vscode   # macOS only
@@ -53,8 +55,9 @@ This creates symbolic links for:
 - `vim/.vimrc` → `~/.vimrc`
 - `ideavim/.ideavimrc` → `~/.ideavimrc`
 - `starship/.config/starship.toml` → `~/.config/starship.toml`
-- `omz/.omzrc` → `~/.omzrc`
-- `fzf/.fzfrc` → `~/.fzfrc`
+- `shell/.config/shell/init.sh` → `~/.config/shell/init.sh`
+- `omz/.config/shell/rc.d/10-omz.zsh` → `~/.config/shell/rc.d/10-omz.zsh`
+- `fzf/.config/shell/rc.d/50-fzf.sh` → `~/.config/shell/rc.d/50-fzf.sh`
 - `ltree/.local/bin/ltree` → `~/.local/bin/ltree`
 - `vscode/Library/Application Support/Code/User/settings.json` → `~/Library/Application Support/Code/User/settings.json`
 - `rule-java/.copilot/instructions/java.instructions.md` → `~/.copilot/instructions/java.instructions.md`
@@ -78,8 +81,9 @@ To apply only specific configurations:
 stow -t ~ vim                          # Vim configuration only
 stow -t ~ ideavim                      # IdeaVim configuration only
 stow -t ~ starship                     # Starship configuration only
-stow -t ~ omz                          # Oh My Zsh configuration only
-stow -t ~ fzf                          # FZF configuration only
+stow --no-folding -t ~ shell          # bash/zsh snippet loader (needed by fzf and omz)
+stow --no-folding -t ~ omz             # Oh My Zsh configuration only
+stow --no-folding -t ~ fzf             # FZF configuration only
 stow -t ~ ltree                        # tree-mimicking script for FZF Alt-C preview
 stow --no-folding -t ~ vscode          # VS Code settings (macOS)
 stow --no-folding -t ~ rule-java       # Java design & style rules (Copilot & Claude Code)
@@ -104,12 +108,24 @@ stow -R --no-folding -t ~ skill-explain-diff skill-explain-pull-request skill-cr
 
 Use `--no-folding` so `~/.agents/skills/` stays a real directory shared with `npx skills` installs.
 
+### Migrating fzf and omz to ~/.config/shell
+
+`fzf` and `omz` used to stow `~/.fzfrc` and `~/.omzrc`, sourced from `.zshrc` (or `.bashrc`). They are now snippets in `~/.config/shell/rc.d/`, loaded by the `shell` package. After `git pull` the old links are dangling. Clean up and restow:
+
+```bash
+find ~ -maxdepth 1 \( -name .fzfrc -o -name .omzrc \) -type l -delete   # dangling links into this repo
+stow --no-folding -t ~ shell fzf omz
+```
+
+Then, in each `.zshrc` and `.bashrc`, replace the `~/.fzfrc` and `~/.omzrc` lines with the loader line (see Shell snippets below), at the place where Oh My Zsh used to load.
+
 ### Remove Dotfiles
 
 To remove all symlinks:
 
 ```bash
-stow -t ~ -D vim ideavim starship fzf omz ltree
+stow -t ~ -D vim ideavim starship ltree
+stow --no-folding -t ~ -D shell fzf omz
 stow --no-folding -t ~ -D rule-java
 stow --no-folding -t ~ -D skill-explain-diff skill-explain-pull-request skill-create-junit-test skill-interview
 stow --no-folding -t ~ -D skill-atelier
@@ -128,8 +144,11 @@ stow -t ~ -D vim          # Remove Vim configuration
 - **`jj` in insert mode:** exits to normal mode (maps to `<Esc>`); works with `set timeout timeoutlen=500`
 - **IdeaVim:** Sources `.vimrc`, so shares Vim settings with IDE-specific action mappings on top
 - **Starship:** Uses Gruvbox Dark color palette
-- **FZF:** Add `[ -f ~/.fzfrc ] && source ~/.fzfrc` to `.zshrc` to activate; the guard makes it safe on machines without fzf
-- **OMZ:** Add `[ -f ~/.omzrc ] && source ~/.omzrc` to `.zshrc` to activate
+- **Shell snippets:** `.zshrc` and `.bashrc` are machine-specific and not in this repo. Add one line to each to load the snippets:
+  `[ -f ~/.config/shell/init.sh ] && . ~/.config/shell/init.sh`
+  The loader sources `~/.config/shell/rc.d/*` in name order (`NN-` prefixes set the order). The suffix selects who loads a file: `*.sh` both shells, `*.bash` / `*.zsh` only that shell, `*.darwin.*` / `*.linux.*` only that OS. Other files are ignored. Put machine-only snippets (for example `rc.d/local.sh`) there untracked; `--no-folding` keeps `rc.d` a real directory, so they never land in the repo
+- **FZF:** `50-fzf.sh` works in bash and zsh (`fzf --bash` / `fzf --zsh`, fzf 0.48+) and does nothing without fzf. It loads after `10-omz.zsh` because Oh My Zsh binds Ctrl-R too. Ctrl-Y in Ctrl-R copies with `pbcopy`, so it works on macOS only
+- **OMZ:** `10-omz.zsh` loads in zsh only and does nothing without `~/.oh-my-zsh`
 - **ltree:** `ltree/.local/bin/ltree` is a small zsh script mimicking `tree -C` for machines without Homebrew's `tree` (used by `fzf`'s Alt-C preview via `FZF_ALT_C_OPTS`). Ensure `~/.local/bin` is on `PATH` in `.zshrc` (e.g. `export PATH="$HOME/.local/bin:$PATH"`) so it can be found
 - **VS Code:** macOS only. Stow with `--no-folding` so `~/Library/Application Support/Code/User/` stays a real directory (it holds machine-local state). If a real `settings.json` already exists there, move it away first (stow will not overwrite it). Avoid enabling Settings Sync for `settings.json` alongside stow
 - **skill-interview:** Say "interview me" together with your task (for example "interview me, then write the Jira issue for X"). The skill asks first, then continues your task; the other skill or the request defines the output format. Without a follow-up task, the confirmed list of decisions is the result

@@ -8,7 +8,8 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **vim/.vimrc** - Vim editor configuration with plugins and keybindings
 - **ideavim/.ideavimrc** - IdeaVim plugin configuration for JetBrains IDEs
 - **starship/.config/starship.toml** - Starship shell prompt configuration
-- **omz/.omzrc** - Oh My Zsh plugin list and shell setup
+- **shell/.config/shell/init.sh** - Loader shared by bash and zsh for the snippets in `~/.config/shell/rc.d/`
+- **omz/.config/shell/rc.d/10-omz.zsh** - Oh My Zsh plugin list and shell setup (zsh only)
 - **vscode/Library/Application Support/Code/User/settings.json** - VS Code user settings (macOS), including VSCodeVim config mirroring `.vimrc`
 - **rule-java/.copilot/instructions/java.instructions.md** - GitHub Copilot instruction for Java style conventions
 - **rule-java/.claude/rules/java.md** - Claude Code rule for Java style conventions
@@ -18,7 +19,7 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **skill-explain-pull-request/.agents/skills/explain-pull-request/SKILL.md** - GitHub Copilot equivalent for PR analysis
 - **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - `/create-junit-test` skill for generating JUnit 5 tests, shared by Claude Code and GitHub Copilot (`.claude/skills/create-junit-test/SKILL.md` is a symlink to it)
 - **skill-interview/.agents/skills/interview/SKILL.md** - `/interview` skill that asks the user about open decisions before a spec, issue or implementation, shared by Claude Code and GitHub Copilot (`.claude/skills/interview/SKILL.md` is a symlink to it)
-- **fzf/.fzfrc** - FZF key bindings, preview options, and shell integration (`source <(fzf --zsh)`)
+- **fzf/.config/shell/rc.d/50-fzf.sh** - FZF key bindings, preview options, and shell integration for bash and zsh
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking zsh script for the FZF Alt-C preview, for machines without Homebrew's `tree`
 - **skill-atelier/.agents/skills/atelier/** - `/atelier` atelier skill shared by Claude Code and GitHub Copilot: `SKILL.md` (orchestrator + planner) and the subagent prompts `explorer.md`, `implementer.md`, `reviewer.md` (`.claude/skills/atelier` is a symlink to the folder)
 - **skill-atelier/.agents/skills/atelier/scripts/atelier** - bash script in the skill folder with the atelier's deterministic bookkeeping; **skill-atelier/tests/atelier.test.sh** - its smoke test
@@ -117,28 +118,33 @@ A keyword-triggered skill ("interview me", `/interview`; no "grill me", which be
 
 **Installation note:** `stow --no-folding -t ~ skill-interview`.
 
+### shell Configuration
+A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/` (conf.d layout). `.bashrc` and `.zshrc` are machine-specific and stay out of the repo; each gets one line by hand:
+```sh
+[ -f ~/.config/shell/init.sh ] && . ~/.config/shell/init.sh
+```
+- **`shell/.config/shell/init.sh`** - Sources `~/.config/shell/rc.d/*` in name order. The suffix selects who loads a file: `*.sh` bash and zsh, `*.bash` / `*.zsh` only that shell, `*.darwin.*` / `*.linux.*` only that OS (from `$OSTYPE`, no fork). Other files are ignored. Does nothing in other shells.
+
+**Design constraints (keep them when editing):**
+- **Top level, not a function.** Snippets must keep their variables, options and `declare`/`typeset` effects (zsh `local_options` and bash `declare` would be function-scoped).
+- **Bash 3.2 and zsh compatible.** Arrays only; the zsh `(N)` glob qualifier is inside `eval` so bash can parse the file. An empty `rc.d` is no error in either shell.
+- **Prefixed loop variables** (`_rc_*`), unset at the end, so snippets cannot clash with them.
+- **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh), `50-` for tools that override them (fzf). Snippets must be safe to load without their tool (`command -v … || return 0`).
+- **Each package that adds a snippet owns one file in `rc.d/`** named `NN-<package>.<suffix>`; it never edits `init.sh`.
+
+**Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf` and `omz`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/local.sh`) never land in the repo.
+
 ### omz Configuration
 Contains portable Oh My Zsh plugin list:
-- **`omz/.omzrc`** - If `~/.oh-my-zsh` exists (and `ZSH` is not already set), sets `ZSH`, an empty `ZSH_THEME` (the prompt is handled by Starship), and the `plugins` array, then sources `oh-my-zsh.sh`. Does nothing when Oh My Zsh is not installed. Manages all built-in and custom plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`) in one place; header comments list the clone commands for custom plugins.
+- **`omz/.config/shell/rc.d/10-omz.zsh`** - Loaded by the `shell` loader in zsh only. If `~/.oh-my-zsh` exists (and `ZSH` is not already set), sets `ZSH`, an empty `ZSH_THEME` (the prompt is handled by Starship), and the `plugins` array, then sources `oh-my-zsh.sh`. Does nothing when Oh My Zsh is not installed. Manages all built-in and custom plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`) in one place; header comments list the clone commands for custom plugins. Loads before `50-fzf.sh`: Oh My Zsh binds Ctrl-R, and fzf must bind it last.
 
-After stowing, add to `.zshrc`:
-```zsh
-[ -f ~/.omzrc ] && source ~/.omzrc
-```
-
-**Installation note:** `stow -t ~ omz` — no `--no-folding` needed.
+**Installation note:** `stow --no-folding -t ~ omz` (needs the `shell` package).
 
 ### fzf Configuration
 Contains FZF shell integration and key binding options:
-- **`fzf/.fzfrc`** - Sets `FZF_DEFAULT_OPTS` (`--style full`), `FZF_CTRL_R_OPTS` (Ctrl-Y copies the command via `pbcopy`), `FZF_CTRL_T_OPTS` (preview via `fzf-preview.sh`), `FZF_ALT_C_OPTS`, and runs `source <(fzf --zsh)` to activate key bindings. `FZF_ALT_C_OPTS` invokes `ltree -C {}`; see the `ltree` Configuration section below for the bundled replacement script this repo provides for machines without a real `tree` binary.
+- **`fzf/.config/shell/rc.d/50-fzf.sh`** - Loaded by the `shell` loader in bash and zsh; returns early when `fzf` is not on `PATH`. Sets `FZF_DEFAULT_OPTS` (`--style full`), `FZF_CTRL_R_OPTS` (Ctrl-Y copies the command via `pbcopy`, macOS only), `FZF_CTRL_T_OPTS` (preview via `fzf-preview.sh`), `FZF_ALT_C_OPTS`, and runs `eval "$(fzf --${ZSH_VERSION:+zsh}${BASH_VERSION:+bash})"` to activate key bindings for the current shell (fzf 0.48+). `FZF_ALT_C_OPTS` invokes `ltree -C {}`; see the `ltree` Configuration section below for the bundled replacement script this repo provides for machines without a real `tree` binary.
 
-After stowing, add to `.zshrc`:
-```zsh
-[ -f ~/.fzfrc ] && source ~/.fzfrc
-```
-The guard makes the line safe on machines where fzf is not installed.
-
-**Installation note:** `stow -t ~ fzf` — no `--no-folding` needed.
+**Installation note:** `stow --no-folding -t ~ fzf` (needs the `shell` package).
 
 ### ltree Configuration
 Contains a self-contained zsh script that mimics enough of `tree`'s behavior to serve as a drop-in for `fzf`'s Alt-C preview on machines without `tree` installed (and where installing it via Homebrew is not an option):
@@ -197,7 +203,7 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong m
 - Tabs: 2 spaces, expanded tabs, no shift rounding
 - Searching: case-insensitive by default, smart case matching, inline search
 - Navigation: 5 lines scroll offset, relative line numbers, match highlighting
-- `.sdkmanrc` files are treated as Java properties files; `.fzfrc` files as shell (`sh`)
+- `.sdkmanrc` files are treated as Java properties files
 
 ### NERDTree Configuration
 - File tree not hijacked by netrw (`NERDTreeHijackNetrw=0`)
@@ -217,6 +223,7 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong m
 ## Working With These Configurations
 
 ### Testing Configuration Changes
+- Shell snippets: stow into a throwaway target (`stow --no-folding -t "$tmp" shell fzf omz`), then run `HOME="$tmp" /bin/bash --norc -ic '. ~/.config/shell/init.sh'` and `HOME="$tmp" /bin/zsh -fic '. ~/.config/shell/init.sh'`. Use interactive shells: fzf sets up nothing in a non-interactive one. Test macOS bash 3.2 too
 - Vim: Test changes by reloading with `:source ~/.vimrc`
 - IdeaVim: Changes typically take effect after IDE restart or manual plugin refresh
 - Starship: Test with `starship prompt` or check the prompt in a new shell session
