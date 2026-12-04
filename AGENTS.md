@@ -195,7 +195,7 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong m
 - **Backlog (reviewed, deliberately not built):** per-repo facts cache (`.atelier/project.md`), size triage (S-tasks planned on a cheaper model).
 - **Not in the MVP yet:** plan-reviewer (separate Opus pass over `plan.md` before checkpoint 1), size triage, commit guard hook. Commit, push and PR rely on checkpoint 2 plus platform approval prompts.
 
-**Installation note:** `stow --no-folding -t ~ skill-atelier`. `--no-folding` keeps `~/.claude/skills` and `~/.agents/skills` as real directories; `~/.claude/skills/atelier` becomes a link to the package's folder symlink. Moving from the agent-file layout: `stow -D` cannot remove the old links once the files are gone, so remove them by hand (`find -L ~/.claude/agents ~/.copilot/agents -maxdepth 1 -name 'atelier-*' -type l -delete; rm -f ~/.claude/skills/atelier/SKILL.md ~/.local/bin/atelier; rmdir ~/.claude/skills/atelier`), then restow. The script is part of the skill folder; the preflight stops a run if it is missing.
+**Installation note:** `stow --no-folding -t ~ skill-atelier`. `--no-folding` keeps `~/.claude/skills` and `~/.agents/skills` as real directories; `~/.claude/skills/atelier` becomes a link to the package's folder symlink. Moving from the agent-file layout: `stow -D` cannot remove the old links once the files are gone, so remove them by hand (`find ~/.claude/agents ~/.copilot/agents -maxdepth 1 -name 'atelier-*' -type l ! -exec test -e {} \; -delete; rm -f ~/.claude/skills/atelier/SKILL.md ~/.local/bin/atelier; rmdir ~/.claude/skills/atelier`), then restow. The script is part of the skill folder; the preflight stops a run if it is missing.
 
 ## Important Configuration Details
 
