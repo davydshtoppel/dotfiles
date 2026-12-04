@@ -19,6 +19,7 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **skill-explain-pull-request/.agents/skills/explain-pull-request/SKILL.md** - GitHub Copilot equivalent for PR analysis
 - **skill-create-junit-test/.agents/skills/create-junit-test/SKILL.md** - `/create-junit-test` skill for generating JUnit 5 tests, shared by Claude Code and GitHub Copilot (`.claude/skills/create-junit-test/SKILL.md` is a symlink to it)
 - **skill-interview/.agents/skills/interview/SKILL.md** - `/interview` skill that asks the user about open decisions before a spec, issue or implementation, shared by Claude Code and GitHub Copilot (`.claude/skills/interview/SKILL.md` is a symlink to it)
+- **skill-spec/.agents/skills/spec/SKILL.md** - `/spec` skill that writes or updates a spec (what to build, not how) from the conversation, a note, an issue or an existing spec, shared by Claude Code and GitHub Copilot (`.claude/skills/spec/SKILL.md` is a symlink to it)
 - **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh` shared, `50-fzf.darwin.sh` / `50-fzf.linux.sh` per OS) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking zsh script for the FZF Alt-C preview, for machines without Homebrew's `tree`
 - **skill-atelier/.agents/skills/atelier/** - `/atelier` atelier skill shared by Claude Code and GitHub Copilot: `SKILL.md` (orchestrator + planner) and the subagent prompts `explorer.md`, `implementer.md`, `reviewer.md` (`.claude/skills/atelier` is a symlink to the folder)
@@ -117,6 +118,20 @@ A keyword-triggered skill ("interview me", `/interview`; no "grill me", which be
 - **Keep it minimal.** STE English, about 25 body lines, no self-check table (it repeated the rules).
 
 **Installation note:** `stow --no-folding -t ~ skill-interview`.
+
+### skill-spec Configuration
+A standalone skill (`/spec`, or a request to write, draft or update a spec) that writes a spec: what to build and how to check it, not how to build it. Same one-file layout as `skill-interview`: edit `.agents/skills/spec/SKILL.md`; `.claude/skills/spec/SKILL.md` is a relative symlink to it. Frontmatter: `name`, `description`, `argument-hint` only.
+
+**Design constraints (keep them when editing):**
+- **Small, independent skills.** Part of an SDD set of loosely linked skills. It never names other skills. It composes through the user's prompt (for example "interview me, then write the spec for X"): `interview` reads its format and covers the sections.
+- **Lean format:** Goal, Context, Scope, Non-goals, Acceptance criteria, Assumptions, Open questions. Acceptance criteria are numbered `AC-n` in Given / When / Then.
+- **No questions.** Missing decisions go to Open questions. Asking is the `interview` skill's job; if the user asked to be interviewed first, the spec skill gives way. A Scope bullet whose behavior is open gets `AC-n: blocked by open question <k>`, never an invented value.
+- **No implementation design** (files, classes, steps, tasks): that belongs to a plan.
+- **Update mode:** keep the source's structure (convert only on request), change only what the request changes, move answered open questions into their section, keep AC numbers stable, list the changed decisions.
+- **No fixed target.** The request or the environment names where the spec goes (file, Jira, other tracker). Without a target: show it in the conversation and offer in one line to save or send it.
+- **Keep it minimal.** STE English, about 30 non-empty body lines, one example AC, no self-check table.
+
+**Installation note:** `stow --no-folding -t ~ skill-spec`.
 
 ### shell Configuration
 A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/` (conf.d layout). `.bashrc` and `.zshrc` are machine-specific and stay out of the repo; each gets one line by hand:
@@ -247,7 +262,7 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong m
 
 ## Repository Conventions
 - Each top-level directory is a stow package; its internal layout mirrors the target path under `~`.
-- Rules and skills exist in paired Claude Code (`.claude/`) and GitHub Copilot variants (`.copilot/instructions/` for rules, `.agents/skills/` for skills) — keep both in sync when changing either. Exceptions: `skill-create-junit-test` and `skill-interview` have one file in `.agents/skills/`; their `.claude/` path is a file symlink. `skill-atelier` has one folder in `.agents/skills/`; its `.claude/skills/atelier` path is a folder symlink.
+- Rules and skills exist in paired Claude Code (`.claude/`) and GitHub Copilot variants (`.copilot/instructions/` for rules, `.agents/skills/` for skills) — keep both in sync when changing either. Exceptions: `skill-create-junit-test`, `skill-interview` and `skill-spec` have one file in `.agents/skills/`; their `.claude/` path is a file symlink. `skill-atelier` has one folder in `.agents/skills/`; its `.claude/skills/atelier` path is a folder symlink.
 - When adding or changing a package, update `README.md` (contents, stow commands, symlink list) and this file.
 - Do not commit `skill-create-junit-test/.claude/skills/synced/` — it is generated by Claude tooling.
 
