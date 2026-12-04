@@ -81,7 +81,6 @@ To apply only specific configurations:
 stow -t ~ vim                          # Vim configuration only
 stow -t ~ ideavim                      # IdeaVim configuration only
 stow -t ~ starship                     # Starship configuration only
-stow --no-folding -t ~ shell          # bash/zsh snippet loader (needed by fzf and omz)
 stow --no-folding -t ~ omz             # Oh My Zsh configuration only
 stow --no-folding -t ~ fzf             # FZF configuration only
 stow -t ~ ltree                        # tree-mimicking script for FZF Alt-C preview
