@@ -21,6 +21,14 @@ filetype plugin indent on
 
 au BufRead,BufNewFile .sdkmanrc setfiletype jproperties
 
+" "+y over ssh / without X: copy via OSC 52 ("+p is empty, paste with the terminal)
+if has('clipboard_provider') && !has('mac')
+  let g:osc52_force_avail = 1
+  let g:osc52_disable_paste = 1
+  silent! packadd osc52
+  set clipmethod+=osc52
+endif
+
 call plug#begin()
 
 Plug 'mtdl9/vim-log-highlighting'
