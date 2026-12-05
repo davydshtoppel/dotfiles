@@ -158,6 +158,7 @@ stow -t ~ -D vim          # Remove Vim configuration
 
 - **Vim leader key:** Space
 - **`jj` in insert mode:** exits to normal mode (maps to `<Esc>`); works with `set timeout timeoutlen=500`
+- **Vim clipboard:** on Linux over ssh or without X, `"+y` copies via OSC 52 (Vim 9.1 `osc52` package; the terminal must support it). `"+p` pastes nothing there: paste with the terminal. macOS is unchanged
 - **IdeaVim:** Sources `.vimrc`, so shares Vim settings with IDE-specific action mappings on top
 - **Starship:** Uses Gruvbox Dark color palette. `90-starship.bash` / `90-starship.zsh` run `starship init` (needs the `shell` package) and do nothing without starship. They load after the lower-numbered snippets (Oh My Zsh, fzf). Remove any `starship init` line from `.zshrc` / `.bashrc`, and put the loader line at the end of the file, after tools that add prompt hooks (direnv, zoxide)
 - **Shell snippets:** `.zshrc` and `.bashrc` are machine-specific and not in this repo. Add one line at the end of each to load the snippets (bash on macOS starts as a login shell and reads `~/.bash_profile`, so make sure that file sources `.bashrc`):

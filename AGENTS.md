@@ -230,6 +230,7 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong m
 - Searching: case-insensitive by default, smart case matching, inline search
 - Navigation: 5 lines scroll offset, relative line numbers, match highlighting
 - `.sdkmanrc` files are treated as Java properties files
+- Clipboard: on Linux, `osc52` is added last to `clipmethod`, with detection forced and paste off (Vim would block). Not on macOS: there it would replace the system clipboard
 
 ### NERDTree Configuration
 - File tree not hijacked by netrw (`NERDTreeHijackNetrw=0`)
