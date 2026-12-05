@@ -22,6 +22,7 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **skill-interview/.agents/skills/interview/SKILL.md** - `/interview` skill that asks the user about open decisions before a spec, issue or implementation, shared by Claude Code and GitHub Copilot (`.claude/skills/interview/SKILL.md` is a symlink to it)
 - **skill-spec/.agents/skills/spec/SKILL.md** - `/spec` skill that writes or updates a spec (what to build, not how) from the conversation, a note, an issue or an existing spec, shared by Claude Code and GitHub Copilot (`.claude/skills/spec/SKILL.md` is a symlink to it)
 - **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh` shared, `50-fzf.darwin.sh` / `50-fzf.linux.sh` per OS) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
+- **yazi/.config/shell/rc.d/50-yazi.sh** - `y` wrapper for yazi (bash and zsh) that changes to yazi's last directory on quit
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking zsh script for the FZF Alt-C preview, for machines without Homebrew's `tree`
 - **skill-atelier/.agents/skills/atelier/** - `/atelier` atelier skill shared by Claude Code and GitHub Copilot: `SKILL.md` (orchestrator + planner) and the subagent prompts `explorer.md`, `implementer.md`, `reviewer.md` (`.claude/skills/atelier` is a symlink to the folder)
 - **skill-atelier/.agents/skills/atelier/scripts/atelier** - bash script in the skill folder with the atelier's deterministic bookkeeping; **skill-atelier/tests/atelier.test.sh** - its smoke test
@@ -153,7 +154,7 @@ A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/
 - **No shell or OS checks in snippets.** Put shell-specific code in a `.bash` / `.zsh` file and OS-specific code in a `.darwin.*` / `.linux.*` file; the loader does the selection. Shared code goes in a `.sh` file with a lower prefix than its shell-specific files (for example `50-fzf.sh` and `50-fzf.darwin.sh` / `50-fzf.linux.sh`, then `51-fzf.bash` / `51-fzf.zsh`).
 - **A package owns its files in `rc.d/`**, named `NN-<package>.<suffix>`; it never edits `init.sh`.
 
-**Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf`, `omz` and `starship`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/80-local.sh`) never land in the repo.
+**Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf`, `omz`, `starship` and `yazi`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/80-local.sh`) never land in the repo.
 
 ### omz Configuration
 Contains portable Oh My Zsh plugin list:
@@ -171,6 +172,11 @@ Contains FZF shell integration and key binding options:
 Only `51-fzf.bash` / `51-fzf.zsh` return early when `fzf` is not on `PATH`. The `50-` files always export the options: `~/.fzf/install` puts fzf on `PATH` later in the rc file, and its `~/.fzf.zsh` / `~/.fzf.bash` still read them. Never add code that runs fzf to a `50-` file. On macOS, `FZF_ALT_C_OPTS` invokes `ltree -C {}`; see the `ltree` Configuration section below for the bundled replacement script this repo provides for machines without a real `tree` binary.
 
 **Installation note:** `stow --no-folding -t ~ fzf` (needs the `shell` package).
+
+### yazi Configuration
+- **`yazi/.config/shell/rc.d/50-yazi.sh`** - Every shell and OS. Defines `y()`, the standard yazi wrapper: it runs `yazi --cwd-file=<tmp>` and, on quit, `cd`s to the directory yazi was in. No yazi check: defining the function does not run yazi. No key binding.
+
+**Installation note:** `stow --no-folding -t ~ yazi` (needs the `shell` package). Remove an old `y()` from `.zshrc` / `.bashrc`: a later definition overrides the snippet.
 
 ### ltree Configuration
 Contains a self-contained zsh script that mimics enough of `tree`'s behavior to serve as a drop-in for `fzf`'s Alt-C preview on machines without `tree` installed (and where installing it via Homebrew is not an option):
@@ -250,7 +256,7 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong m
 ## Working With These Configurations
 
 ### Testing Configuration Changes
-- Shell snippets: stow into a throwaway target (`stow --no-folding -t "$tmp" shell fzf omz starship`), then run `HOME="$tmp" /bin/bash --norc -ic '. ~/.config/shell/init.sh'` and `HOME="$tmp" /bin/zsh -fic '. ~/.config/shell/init.sh'`. Use interactive shells: fzf sets up nothing in a non-interactive one. Test macOS bash 3.2 too
+- Shell snippets: stow into a throwaway target (`stow --no-folding -t "$tmp" shell fzf omz starship yazi`), then run `HOME="$tmp" /bin/bash --norc -ic '. ~/.config/shell/init.sh'` and `HOME="$tmp" /bin/zsh -fic '. ~/.config/shell/init.sh'`. Use interactive shells: fzf sets up nothing in a non-interactive one. Test macOS bash 3.2 too
 - Vim: Test changes by reloading with `:source ~/.vimrc`
 - IdeaVim: Changes typically take effect after IDE restart or manual plugin refresh
 - Starship: Test with `starship prompt` or check the prompt in a new shell session

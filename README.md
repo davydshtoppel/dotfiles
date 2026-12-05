@@ -10,6 +10,7 @@ Personal configuration files for editor and shell environments.
 - **shell/.config/shell/init.sh** - Loader shared by bash and zsh: sources the snippets in `~/.config/shell/rc.d/` that match the current shell and OS
 - **omz/.config/shell/rc.d/10-omz.zsh** - Oh My Zsh plugin list and shell setup (zsh only)
 - **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh` shared, `50-fzf.darwin.sh` / `50-fzf.linux.sh` per OS) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
+- **yazi/.config/shell/rc.d/50-yazi.sh** - `y` wrapper for yazi that changes to yazi's last directory on quit (bash and zsh)
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking script used by the FZF Alt-C preview (no Homebrew `tree` dependency)
 - **vscode/Library/Application Support/Code/User/settings.json** - VS Code user settings (macOS), including VSCodeVim config mirroring `.vimrc`
 - **rule-java/.copilot/instructions/java.instructions.md** - GitHub Copilot instruction for Java design and style
@@ -46,7 +47,7 @@ Since this repository is typically cloned to a location other than the home dire
 ```bash
 cd /path/to/dotfiles
 stow -t ~ vim ideavim ltree
-stow --no-folding -t ~ shell fzf omz starship
+stow --no-folding -t ~ shell fzf omz starship yazi
 stow --no-folding -t ~ skill-explain-diff skill-explain-pull-request skill-create-junit-test skill-interview skill-spec
 stow --no-folding -t ~ skill-atelier
 stow --no-folding -t ~ vscode   # macOS only
@@ -60,6 +61,7 @@ This creates symbolic links for:
 - `shell/.config/shell/init.sh` → `~/.config/shell/init.sh`
 - `omz/.config/shell/rc.d/10-omz.zsh` → `~/.config/shell/rc.d/10-omz.zsh`
 - `fzf/.config/shell/rc.d/{50-fzf.sh,50-fzf.darwin.sh,50-fzf.linux.sh,51-fzf.bash,51-fzf.zsh}` → `~/.config/shell/rc.d/`
+- `yazi/.config/shell/rc.d/50-yazi.sh` → `~/.config/shell/rc.d/50-yazi.sh`
 - `ltree/.local/bin/ltree` → `~/.local/bin/ltree`
 - `vscode/Library/Application Support/Code/User/settings.json` → `~/Library/Application Support/Code/User/settings.json`
 - `rule-java/.copilot/instructions/java.instructions.md` → `~/.copilot/instructions/java.instructions.md`
@@ -87,6 +89,7 @@ stow -t ~ ideavim                      # IdeaVim configuration only
 stow --no-folding -t ~ starship        # Starship configuration only
 stow --no-folding -t ~ omz             # Oh My Zsh configuration only
 stow --no-folding -t ~ fzf             # FZF configuration only
+stow --no-folding -t ~ yazi            # yazi `y` wrapper only
 stow -t ~ ltree                        # tree-mimicking script for FZF Alt-C preview
 stow --no-folding -t ~ vscode          # VS Code settings (macOS)
 stow --no-folding -t ~ rule-java       # Java design & style rules (Copilot & Claude Code)
@@ -141,7 +144,7 @@ To remove all symlinks:
 
 ```bash
 stow -t ~ -D vim ideavim ltree
-stow --no-folding -t ~ -D shell fzf omz starship
+stow --no-folding -t ~ -D shell fzf omz starship yazi
 stow --no-folding -t ~ -D rule-java
 stow --no-folding -t ~ -D skill-explain-diff skill-explain-pull-request skill-create-junit-test skill-interview skill-spec
 stow --no-folding -t ~ -D skill-atelier
@@ -165,6 +168,7 @@ stow -t ~ -D vim          # Remove Vim configuration
   `[ -f ~/.config/shell/init.sh ] && . ~/.config/shell/init.sh`
   The loader sources `~/.config/shell/rc.d/*` in name order (`NN-` prefixes set the order). The suffix selects who loads a file: `*.sh` both shells, `*.bash` / `*.zsh` only that shell, `*.darwin.*` / `*.linux.*` only that OS. Other files are ignored. Put machine-only snippets (for example `rc.d/80-local.sh`; keep the prefix below `90-` so Starship still loads after them) there untracked; `--no-folding` keeps `rc.d` a real directory, so they never land in the repo
 - **FZF:** `50-fzf.sh` sets the shared options, and `50-fzf.darwin.sh` / `50-fzf.linux.sh` the OS options; they always set them, with or without fzf. `51-fzf.bash` and `51-fzf.zsh` load the key bindings (`fzf --bash` / `fzf --zsh`, fzf 0.48+) and do nothing without fzf. `51-fzf.zsh` loads after `10-omz.zsh` because Oh My Zsh binds Ctrl-R too. Ctrl-Y in Ctrl-R copies the command: `pbcopy` on macOS, OSC 52 on Linux (the terminal sets the clipboard, so it works over ssh and without a desktop; the terminal must support OSC 52). Alt-C previews with `ltree` on macOS and with `tree` on Linux (`sudo apt install tree`)
+- **yazi:** `50-yazi.sh` defines `y` in bash and zsh: it runs yazi and, on quit, changes to the directory yazi was in. It always defines `y`, with or without yazi. Remove an old `y()` from `.zshrc` / `.bashrc`: a later definition overrides the snippet
 - **OMZ:** `10-omz.zsh` loads in zsh only and does nothing without `~/.oh-my-zsh`
 - **ltree:** `ltree/.local/bin/ltree` is a small zsh script mimicking `tree -C` for machines without Homebrew's `tree` (used by `fzf`'s Alt-C preview on macOS via `FZF_ALT_C_OPTS`; Linux uses `tree`). Ensure `~/.local/bin` is on `PATH` in `.zshrc` (e.g. `export PATH="$HOME/.local/bin:$PATH"`) so it can be found
 - **VS Code:** macOS only. Stow with `--no-folding` so `~/Library/Application Support/Code/User/` stays a real directory (it holds machine-local state). If a real `settings.json` already exists there, move it away first (stow will not overwrite it). Avoid enabling Settings Sync for `settings.json` alongside stow
