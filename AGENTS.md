@@ -16,6 +16,8 @@ This is a personal dotfiles repository containing editor and shell configuration
 - **rule-java/.claude/rules/java.md** - Claude Code rule for Java style conventions
 - **fzf/.config/shell/rc.d/** - FZF options (`50-fzf.sh` shared, `50-fzf.darwin.sh` / `50-fzf.linux.sh` per OS) and key bindings (`51-fzf.bash`, `51-fzf.zsh`)
 - **yazi/.config/shell/rc.d/50-yazi.sh** - `y` wrapper for yazi (bash and zsh) that changes to yazi's last directory on quit
+- **zoxide/.config/shell/rc.d/50-zoxide.bash**, **50-zoxide.zsh** - `zoxide init` for bash / zsh (`z`, `zi`)
+- **cliamp/.config/shell/rc.d/20-cliamp.bash**, **20-cliamp.zsh** - cliamp completion for bash / zsh
 - **ltree/.local/bin/ltree** - Colorized `tree`-mimicking zsh script for the FZF Alt-C preview, for machines without Homebrew's `tree`
 
 Agent skills (explain-diff, explain-pull-request, create-junit-test, interview, spec, atelier) live in https://github.com/davydshtoppel/agent-skills and are installed with `npx skills add davydshtoppel/agent-skills -g`.
@@ -45,7 +47,7 @@ The `.ideavimrc` sources `.vimrc` at the top (`source ~/.vimrc`), so they share 
 ### Starship Configuration
 Uses a custom Gruvbox Dark color palette with a multi-segment format. Each segment (os, username, directory, git, languages, docker/conda/pixi context, time) has specific styling and positioning. The configuration detects multiple programming languages and shows their versions.
 
-`90-starship.bash` / `90-starship.zsh` run `eval "$(starship init bash|zsh)"` and return early when `starship` is not on `PATH`. The `90-` prefix makes them load after the lower-numbered snippets: Starship sets `PROMPT_COMMAND` (bash) and precmd/preexec hooks (zsh), and `10-omz.zsh` leaves the prompt to it (`ZSH_THEME=""` when Oh My Zsh is installed). Give new snippets, local ones too, a prefix lower than `90-`. The loader line goes at the end of `.bashrc` / `.zshrc`: hooks added after it (direnv, zoxide) would run before `starship_precmd` and break the exit status and duration it shows.
+`90-starship.bash` / `90-starship.zsh` run `eval "$(starship init bash|zsh)"` and return early when `starship` is not on `PATH`. The `90-` prefix makes them load after the lower-numbered snippets: Starship sets `PROMPT_COMMAND` (bash) and precmd/preexec hooks (zsh), and `10-omz.zsh` leaves the prompt to it (`ZSH_THEME=""` when Oh My Zsh is installed). Give new snippets, local ones too, a prefix lower than `90-`. The loader line goes at the end of `.bashrc` / `.zshrc`: hooks added after it (direnv; zoxide is now `50-zoxide.*`) would run before `starship_precmd` and break the exit status and duration it shows.
 
 **Installation note:** `stow --no-folding -t ~ starship` (needs the `shell` package).
 
@@ -77,15 +79,15 @@ A loader for shell snippets that other packages drop into `~/.config/shell/rc.d/
 - **Keep it small** (about 8 lines). No edge-case code for options like `failglob` or an empty `rc.d`.
 - **Top level, not a function.** Snippets must keep their variables, options and `declare`/`typeset` effects (zsh `local_options` and bash `declare` would be function-scoped).
 - **Bash 3.2 and zsh compatible.**
-- **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh), `50-` for tools that override them (fzf), `90-` for the prompt (Starship), which must load after every other snippet; local snippets use a numbered name too (`80-local.sh`). Snippets must be safe to load without their tool: only code that runs the tool checks for it (`command -v … || return 0`); plain `export`s need no check, because the tool can come on `PATH` later in the rc file.
+- **Order by prefix:** `10-` for frameworks that set key bindings (Oh My Zsh, which also runs compinit), `20-` for completions that need `compdef` (cliamp), `50-` for tools that override them (fzf), `90-` for the prompt (Starship), which must load after every other snippet; local snippets use a numbered name too (`80-local.sh`). Snippets must be safe to load without their tool: only code that runs the tool checks for it (`command -v … || return 0`); plain `export`s need no check, because the tool can come on `PATH` later in the rc file.
 - **No shell or OS checks in snippets.** Put shell-specific code in a `.bash` / `.zsh` file and OS-specific code in a `.darwin.*` / `.linux.*` file; the loader does the selection. Shared code goes in a `.sh` file with a lower prefix than its shell-specific files (for example `50-fzf.sh` and `50-fzf.darwin.sh` / `50-fzf.linux.sh`, then `51-fzf.bash` / `51-fzf.zsh`).
 - **A package owns its files in `rc.d/`**, named `NN-<package>.<suffix>`; it never edits `init.sh`.
 
-**Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf`, `omz`, `starship` and `yazi`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/80-local.sh`) never land in the repo.
+**Installation note:** `stow --no-folding -t ~ shell`. `--no-folding` is required for `shell`, `fzf`, `omz`, `starship`, `yazi`, `zoxide` and `cliamp`: it keeps `~/.config/shell/rc.d` a real directory, so several packages share it and untracked machine-only snippets (for example `rc.d/80-local.sh`) never land in the repo.
 
 ### omz Configuration
 Contains portable Oh My Zsh plugin list:
-- **`omz/.config/shell/rc.d/10-omz.zsh`** - Loaded by the `shell` loader in zsh only. If `~/.oh-my-zsh` exists (and `ZSH` is not already set), sets `ZSH`, an empty `ZSH_THEME` (the prompt is handled by Starship), and the `plugins` array, then sources `oh-my-zsh.sh`. Does nothing when Oh My Zsh is not installed. Manages all built-in and custom plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`) in one place; header comments list the clone commands for custom plugins. Loads before `51-fzf.zsh`: Oh My Zsh binds Ctrl-R, and fzf must bind it last.
+- **`omz/.config/shell/rc.d/10-omz.zsh`** - Loaded by the `shell` loader in zsh only. If `~/.oh-my-zsh` exists (and `ZSH` is not already set), sets `ZSH`, an empty `ZSH_THEME` (the prompt is handled by Starship), and the `plugins` array, then sources `oh-my-zsh.sh`, which runs compinit. Without Oh My Zsh it only runs `compinit -i` (if `compdef` is not defined yet), so later snippets (cliamp, zoxide) can call `compdef`. Manages all built-in and custom plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`) in one place; header comments list the clone commands for custom plugins. Loads before `51-fzf.zsh`: Oh My Zsh binds Ctrl-R, and fzf must bind it last.
 
 **Installation note:** `stow --no-folding -t ~ omz` (needs the `shell` package).
 
@@ -104,6 +106,19 @@ Only `51-fzf.bash` / `51-fzf.zsh` return early when `fzf` is not on `PATH`. The 
 - **`yazi/.config/shell/rc.d/50-yazi.sh`** - Every shell and OS. Defines `y()`, the standard yazi wrapper: it runs `yazi --cwd-file=<tmp>` and, on quit, `cd`s to the directory yazi was in. No yazi check: defining the function does not run yazi. No key binding.
 
 **Installation note:** `stow --no-folding -t ~ yazi` (needs the `shell` package). Remove an old `y()` from `.zshrc` / `.bashrc`: a later definition overrides the snippet.
+
+### zoxide Configuration
+- **`zoxide/.config/shell/rc.d/50-zoxide.bash`**, **`50-zoxide.zsh`** - `eval "$(zoxide init bash|zsh)"`; return early when `zoxide` is not on `PATH`. `50-` puts them after `10-omz.zsh` (compinit, so `z` gets completion) and before `90-starship.*`: zoxide adds a prompt hook (`chpwd` in zsh, `PROMPT_COMMAND` in bash), and Starship must add its own last. In bash, Starship moves `PROMPT_COMMAND` into `STARSHIP_PROMPT_COMMAND` and runs it itself; zoxide's doctor then cannot find its hook and warns on the first `z`, so `50-zoxide.bash` sets `_ZO_DOCTOR=0`.
+
+**Installation note:** `stow --no-folding -t ~ zoxide` (needs the `shell` package). Remove the `zoxide init` line from `.zshrc` / `.bashrc`.
+
+### cliamp Configuration
+- **`cliamp/.config/shell/rc.d/20-cliamp.zsh`** - `source <(cliamp completion zsh)`. The script calls `compdef`, so it loads after `10-omz.zsh`, which runs compinit. Returns early when `cliamp` is not on `PATH`.
+- **`20-cliamp.bash`** - `eval "$(cliamp completion bash)"`. `eval`, not `source <(…)`: bash 3.2 cannot source a process substitution. The script needs the bash-completion package (`_get_comp_words_by_ref`), so the snippet returns early without it.
+
+Only `10-omz.zsh` runs compinit (Oh My Zsh does it; without Oh My Zsh, `compinit -i` runs there when `compdef` is not defined yet); `.zshrc` must not run it too (Docker Desktop adds a block that does). Two compinit calls with different `fpath` rebuild the completion cache on every start (about 1 s).
+
+**Installation note:** `stow --no-folding -t ~ cliamp` (needs the `shell` package). Remove the `cliamp completion` line from `.zshrc` / `.bashrc`.
 
 ### ltree Configuration
 Contains a self-contained zsh script that mimics enough of `tree`'s behavior to serve as a drop-in for `fzf`'s Alt-C preview on machines without `tree` installed (and where installing it via Homebrew is not an option):
@@ -146,7 +161,7 @@ Supported flags: `-C` (colorize output — directories bold blue, executables bo
 ## Working With These Configurations
 
 ### Testing Configuration Changes
-- Shell snippets: stow into a throwaway target (`stow --no-folding -t "$tmp" shell fzf omz starship yazi`), then run `HOME="$tmp" /bin/bash --norc -ic '. ~/.config/shell/init.sh'` and `HOME="$tmp" /bin/zsh -fic '. ~/.config/shell/init.sh'`. Use interactive shells: fzf sets up nothing in a non-interactive one. Test macOS bash 3.2 too
+- Shell snippets: stow into a throwaway target (`stow --no-folding -t "$tmp" shell fzf omz starship yazi zoxide cliamp`), then run `HOME="$tmp" /bin/bash --norc -ic '. ~/.config/shell/init.sh'` and `HOME="$tmp" /bin/zsh -fic '. ~/.config/shell/init.sh'`. Use interactive shells: fzf sets up nothing in a non-interactive one. Test macOS bash 3.2 too
 - Vim: Test changes by reloading with `:source ~/.vimrc`
 - IdeaVim: Changes typically take effect after IDE restart or manual plugin refresh
 - Starship: Test with `starship prompt` or check the prompt in a new shell session
